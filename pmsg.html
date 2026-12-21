@@ -141,7 +141,7 @@
   <section class="card" id="adminCard" hidden>
     <details id="upd">
       <summary>Update data (upload Excel)</summary>
-      <p class="note">Download the "Inspection Pending List" Excel from the portal and select it here. The file is processed on your device only. Only Jasdan Division counts are published (no names or mobile numbers).</p>
+      <p class="note">Download the "Inspection Pending List" Excel from the portal and select it here. After the first setup, the dashboard can publish the updated data to GitHub automatically. Only Jasdan Division counts are published (no names or mobile numbers).</p>
       <label for="file">Excel / CSV</label>
       <input type="file" id="file" accept=".xlsx,.xls,.csv">
       <p id="upStatus" class="note"></p>
@@ -152,11 +152,10 @@
         <label style="margin-top:8px"><input type="checkbox" id="pubList"> Also publish Application Numbers so sub division staff can download lists (no names or mobile numbers).</label>
         <div class="row">
           <button id="pub" type="button">Publish to GitHub</button>
-          <button id="jdl" type="button" class="alt">pmsg.json download</button>
         </div>
       </div>
       <div class="row"><button id="clr" type="button" class="alt">Clear data stored on this device</button></div>
-      <p class="note">Uploaded data stays stored (published on GitHub, and kept on this device) until a new file is uploaded and published.</p>
+      <p class="note">After the first GitHub token setup, select the new Excel file and it will publish automatically. You do not need to upload pmsg.json manually.</p>
     </details>
   </section>
   <p class="note" style="text-align:center"><a href="#admin">Admin</a></p>
@@ -339,9 +338,11 @@
       pending = { v: 1, division: 'JASDAN', date: rd, rows: rows, total: used };
       local = det; saveLocal(false);
       setModel({ date: rd, rows: rows, fresh: true, items: null });
-      say('upStatus', used + ' Jasdan Division meters found (out of ' + totalRows + ' rows)' + (bad ? ', ' + bad + ' rows skipped (no valid date)' : '') + '. Press "Publish to GitHub" so everyone can see it.');
+      say('upStatus', used + ' Jasdan Division meters found (out of ' + totalRows + ' rows)' + (bad ? ', ' + bad + ' rows skipped (no valid date)' : '') + '.');
       say('status', 'New data (not published yet).', 'ok');
       showPubBox();
+      if ($('tok').value.trim()) { publishPending($('pub')); }
+      else { say('upStatus', used + ' Jasdan Division meters found. Enter your GitHub token and click Publish to GitHub. Tick Remember token on this device to enable automatic publishing next time.'); }
     } catch (err) { say('upStatus', err.message || String(err)); }
   });
 
@@ -351,29 +352,25 @@
     pending.updated = pad(d.getDate()) + '-' + pad(d.getMonth() + 1) + '-' + d.getFullYear() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
     return JSON.stringify(pending);
   }
-  $('jdl').addEventListener('click', function () {
-    if (!pending) return;
-    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([payload()], { type: 'application/json' }));
-    a.download = FILE; document.body.appendChild(a); a.click(); a.remove();
-  });
-  $('pub').addEventListener('click', async function () {
+  async function publishPending(button) {
     if (!pending) return;
     var tok = $('tok').value.trim(); if (!tok) { say('upStatus', 'Enter the GitHub token.'); return; }
     try { if ($('rem').checked) localStorage.setItem('pmsg_tok', tok); else localStorage.removeItem('pmsg_tok'); } catch (e) {}
-    this.disabled = true; say('upStatus', 'Publishing...');
+    if (button) button.disabled = true; say('upStatus', 'Publishing data directly to GitHub...');
     try {
       var api = 'https://api.github.com/repos/' + REPO + '/contents/' + FILE, hd = { Authorization: 'Bearer ' + tok, Accept: 'application/vnd.github+json' };
       var sha = null, g = await fetch(api, { headers: hd });
-      if (g.ok) sha = (await g.json()).sha; else if (g.status !== 404) throw new Error('GitHub ' + g.status + ' (check the token)');
+      if (g.ok) sha = (await g.json()).sha; else if (g.status !== 404) throw new Error('GitHub ' + g.status + ' (check the token and repository access)');
       var body = { message: 'PMSG update ' + pending.date, content: btoa(unescape(encodeURIComponent(payload()))) };
       if (sha) body.sha = sha;
       var p = await fetch(api, { method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json' }, hd), body: JSON.stringify(body) });
-      if (!p.ok) throw new Error('GitHub ' + p.status + ': publish failed (the token needs Contents: Read and write)');
-      say('upStatus', 'Published. Everyone will see the new data in 1 to 2 minutes.');
+      if (!p.ok) throw new Error('GitHub ' + p.status + ': publish failed. Token needs Contents: Read and write permission.');
+      say('upStatus', 'Published successfully. GitHub Pages will show the new data shortly.');
       say('status', 'Published.', 'ok'); saveLocal(true);
     } catch (err) { say('upStatus', err.message || String(err)); }
-    this.disabled = false;
-  });
+    if (button) button.disabled = false;
+  }
+  $('pub').addEventListener('click', function () { publishPending(this); });
 
   $('clr').addEventListener('click', function () {
     try { ['pmsg_local', 'pmsg_tok', 'pmsg_cache'].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
