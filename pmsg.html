@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PMSG Meter Installation Pending - Jasdan Division</title>
+<meta name="claude:search" content="Dashboard of PM Surya Ghar (PMSG) meter installation pendency for Jasdan Division, PGVCL. Shows pending meters by age in days, sub-division wise totals and pending more than 3 days. Excel can be uploaded and published.">
+<style>
+  :root {
+    --bg: #f2f4f8; --card: #ffffff; --ink: #1b2330; --muted: #5b6676; --line: #d7dce5;
+    --brand: #14437a; --brand-ink: #ffffff; --red: #c8102e; --green: #1f8a4c; --amber: #e8830c;
+    --blue-h: #b7dde8; --peach: #fbd5b5; --green-h: #c4d79b; --grey: #e4e7ec;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #11161d; --card: #1a212b; --ink: #e8ecf2; --muted: #9ba6b6; --line: #333d4b;
+      --brand: #5aa0e6; --brand-ink: #0b1522; --red: #ff6b7f; --green: #4cc58a; --amber: #f0a040;
+      --blue-h: #24485a; --peach: #5a3d26; --green-h: #3c5026; --grey: #2a323d;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); line-height: 1.45;
+         font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+         padding-bottom: env(safe-area-inset-bottom, 0px); }
+  header { background: linear-gradient(90deg, #8f0f4f 0%, #d6176b 45%, #f08a12 100%); color: #fff;
+           padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 12px; }
+  .hr { max-width: 980px; margin: 0 auto; display: flex; align-items: center; gap: 12px; }
+  .hr svg { flex: none; border-radius: 10px; }
+  header small { display: block; font-size: .78rem; opacity: .95; }
+  header h1 { margin: 0; font-size: 1.15rem; }
+  header p { margin: 2px 0 0; font-size: .9rem; color: #ffe9a8; font-weight: 600; }
+  main { max-width: 980px; margin: 0 auto; padding: 14px 12px 40px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-bottom: 14px; }
+  h2 { font-size: 1rem; margin: 0 0 10px; }
+  .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+  label { display: block; font-size: .82rem; color: var(--muted); margin-bottom: 3px; }
+  select, input[type="date"], input[type="password"], input[type="file"] {
+    width: 100%; padding: 9px; font-size: .95rem; color: var(--ink); background: var(--card);
+    border: 1px solid var(--line); border-radius: 8px; }
+  button { font: inherit; font-weight: 600; padding: 10px 14px; border: 0; border-radius: 8px; min-height: 42px;
+           background: var(--brand); color: var(--brand-ink); cursor: pointer; }
+  button.alt { background: transparent; color: var(--brand); border: 1px solid var(--brand); }
+  button:disabled { opacity: .5; cursor: default; }
+  :focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+  .kpi b { display: block; font-size: 1.9rem; line-height: 1.1; }
+  .kpi span { color: var(--muted); font-size: .85rem; }
+  .kpi.red b { color: var(--red); } .kpi.green b { color: var(--green); }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; min-width: 640px; font-size: .95rem; }
+  th, td { border: 1px solid #222; padding: 7px 6px; text-align: center; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) th, :root:not([data-theme="light"]) td { border-color: #5a6575; } }
+  th { background: var(--blue-h); }
+  th.sr, th.sd { background: var(--peach); }
+  th.gt { background: var(--green-h); color: var(--red); }
+  th.hot { color: var(--red); }
+  td.name { font-weight: 700; text-align: center; }
+  td.hot { color: var(--red); font-weight: 700; }
+  td.gt { background: var(--green-h); color: var(--red); font-weight: 700; }
+  td.tot { font-weight: 700; }
+  tr.total td { background: var(--grey); font-weight: 700; }
+  tr.total td.gt { background: var(--green-h); }
+  .bars { display: grid; gap: 6px; }
+  .bar { display: grid; grid-template-columns: 74px 1fr 46px; align-items: center; gap: 8px; font-size: .9rem; }
+  .bar .track { background: var(--grey); border-radius: 6px; height: 20px; overflow: hidden; }
+  .bar .fill { height: 100%; background: var(--green); border-radius: 6px; min-width: 2px; }
+  .bar.hot .fill { background: var(--red); }
+  .bar b { text-align: right; }
+  .note { color: var(--muted); font-size: .84rem; margin: 8px 0 0; }
+  #status { margin: 8px 0 0; font-size: .9rem; min-height: 1.2em; }
+  #status.err { color: var(--red); } #status.ok { color: var(--green); }
+  details summary { cursor: pointer; font-weight: 600; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+  .row > * { flex: 1 1 160px; }
+  canvas { max-width: 100%; height: auto; display: block; border: 1px solid var(--line); background: #fff; }
+  .click { cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+  .click:hover { filter: brightness(.9); }
+  .kpi[data-b] { cursor: pointer; } .kpi[data-b]:hover { border-color: var(--brand); }
+  .bar[data-b] { cursor: pointer; } .bar[data-b]:hover .track { outline: 2px solid var(--brand); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <div class="hr">
+    <svg width="56" height="56" viewBox="0 0 56 56" role="img" aria-label="PGVCL logo"><rect width="56" height="56" rx="10" fill="#fff"/><rect x="8" y="6" width="40" height="30" rx="8" fill="#d6176b"/><path d="M31 9 20 24h8l-3 11 12-17h-8z" fill="#fff"/><text x="28" y="50" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="12" fill="#7b0f3f">PGVCL</text></svg>
+    <div>
+      <small>Paschim Gujarat Vij Company Limited</small>
+      <h1>PMSG: Meter Installation Pending</h1>
+      <p>Jasdan Division, Rajkot Rural Circle &nbsp;|&nbsp; <span id="asOn">No data yet</span></p>
+    </div>
+  </div>
+</header>
+<main>
+  <section class="card">
+    <div class="controls">
+      <div><label for="subSel">Sub Division</label><select id="subSel"></select></div>
+      <div><label for="rdate">Report date (days counted up to)</label><input type="date" id="rdate"></div>
+      <div><label for="base">Day counting</label>
+        <select id="base">
+          <option value="1">Today’s date = Day 1</option>
+          <option value="0">Today = Day 0, yesterday = Day 1</option>
+        </select></div>
+    </div>
+    <p id="status" role="status"></p>
+  </section>
+
+  <section class="kpis">
+    <div class="kpi" data-b="a" tabindex="0" role="button" title="Download list"><b id="kTotal">-</b><span>Total pending meters</span></div>
+    <div class="kpi red" data-b="g" tabindex="0" role="button" title="Download list"><b id="kGt3">-</b><span>Pending more than 3 days</span></div>
+    <div class="kpi green" data-b="l" tabindex="0" role="button" title="Download list"><b id="kLe3">-</b><span>Pending 1 to 3 days</span></div>
+    <div class="kpi"><b id="kSub">-</b><span id="kSubLbl">Sub division with most pending</span></div>
+  </section>
+
+  <section class="card">
+    <h2>Meters pending installation, by age (days)</h2>
+    <div class="bars" id="bars"></div>
+  </section>
+
+  <section class="card">
+    <h2>Sub Division wise pending</h2>
+    <div class="scroll"><table id="tbl"></table></div>
+    <p class="note"><b>Click any number</b> to download the list of those meters (Excel). Red = 4 days or more (above 3 days). "Total Pending: More than 3 Days" is the sum of 4, 5, 6 and &gt; 6 days.</p>
+  </section>
+
+  <section class="card">
+    <h2>Image for WhatsApp</h2>
+    <div class="row"><button id="mkImg" type="button">Create image</button></div>
+    <div id="imgBox" hidden>
+      <canvas id="cv"></canvas>
+      <div class="row">
+        <button id="share" type="button">Share on WhatsApp</button>
+        <button id="dl" type="button" class="alt">Download image</button>
+      </div>
+      <p id="imsg" class="note"></p>
+    </div>
+  </section>
+
+  <section class="card">
+    <details id="upd">
+      <summary>Update data (upload Excel)</summary>
+      <p class="note">Download the "Inspection Pending List" Excel from the portal and select it here. The file is processed on your device only. Only Jasdan Division counts are published (no names or mobile numbers).</p>
+      <label for="file">Excel / CSV</label>
+      <input type="file" id="file" accept=".xlsx,.xls,.csv">
+      <p id="upStatus" class="note"></p>
+      <div id="pubBox" hidden>
+        <label for="tok">GitHub token (kept only on this device; do not share it)</label>
+        <input type="password" id="tok" autocomplete="off" placeholder="github_pat_...">
+        <label style="margin-top:8px"><input type="checkbox" id="rem"> Remember token on this device</label>
+        <label style="margin-top:8px"><input type="checkbox" id="pubList"> Also publish Application Numbers so sub division staff can download lists (no names or mobile numbers).</label>
+        <div class="row">
+          <button id="pub" type="button">Publish to GitHub</button>
+          <button id="jdl" type="button" class="alt">pmsg.json download</button>
+        </div>
+      </div>
+    </details>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+(function () {
+  var REPO = 'pgvcljasdandivision-debug/PGVCL-LE', FILE = 'pmsg.json', DIVISION = 'JASDAN';
+  var $ = function (id) { return document.getElementById(id); };
+  var model = null;      // { date:'yyyy-mm-dd', rows:[{sd,dt,n}] }
+  var pending = null;    // freshly uploaded model, not yet published
+  var imgBlob = null, imgName = 'PMSG_Jasdan_Pending';
+  var local = null;      // Excel ni puri rows (naam/mobile sathe), fakt aa device ma, memory ma
+
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function fmt(iso) { var p = iso.split('-'); return p[2] + '-' + p[1] + '-' + p[0]; }
+  function today() { var t = new Date(); return t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate()); }
+  function utc(iso) { var p = iso.split('-'); return Date.UTC(+p[0], +p[1] - 1, +p[2]); }
+  function say(id, t, c) { var e = $(id); e.textContent = t; if (id === 'status') e.className = c || ''; }
+  function nice(s) {
+    s = String(s).replace(/sub[\s-]*division/i, '').trim().replace(/\s+/g, ' ');
+    return s.toLowerCase().replace(/(^|\s)([a-z])/g, function (m, a, b) { return a + b.toUpperCase(); });
+  }
+
+  // ---------- ginti ----------
+  var LABELS = ['1', '2', '3', '4', '5', '6', '> 6'];
+  function age(dt, rd, base) {
+    var diff = Math.round((utc(rd) - utc(dt)) / 864e5);
+    var a = base === '1' ? diff + 1 : Math.max(diff, 1);
+    if (a < 1) a = 1;
+    return a >= 7 ? 6 : a - 1;
+  }
+  function ageNum(dt, rd, base) {
+    var diff = Math.round((utc(rd) - utc(dt)) / 864e5), a = base === '1' ? diff + 1 : Math.max(diff, 1);
+    return a < 1 ? 1 : a;
+  }
+  function compute() {
+    var rd = $('rdate').value || model.date, base = $('base').value, by = {};
+    model.rows.forEach(function (r) {
+      var o = by[r.sd] = by[r.sd] || [0, 0, 0, 0, 0, 0, 0];
+      o[age(r.dt, rd, base)] += r.n;
+    });
+    return Object.keys(by).sort().map(function (k) { return { name: k, n: by[k] }; });
+  }
+  var sum = function (a) { return a.reduce(function (x, y) { return x + y; }, 0); };
+
+  function render() {
+    if (!model) return;
+    var all = compute(), sel = $('subSel').value;
+    var rows = sel ? all.filter(function (r) { return r.name === sel; }) : all;
+    var tot = [0, 0, 0, 0, 0, 0, 0];
+    rows.forEach(function (r) { r.n.forEach(function (v, i) { tot[i] += v; }); });
+    var total = sum(tot), gt3 = sum(tot.slice(3));
+    $('asOn').textContent = 'As on ' + fmt($('rdate').value || model.date);
+    $('kTotal').textContent = total; $('kGt3').textContent = gt3; $('kLe3').textContent = total - gt3;
+    var topSd = '-', topN = -1;
+    all.forEach(function (r) { var s = sum(r.n); if (s > topN) { topN = s; topSd = r.name + ' (' + s + ')'; } });
+    $('kSub').textContent = sel ? sel : topSd; $('kSubLbl').textContent = sel ? 'Selected sub division' : 'Sub division with most pending';
+    // bars
+    var max = Math.max.apply(null, tot.concat([1])), b = $('bars'); b.innerHTML = '';
+    tot.forEach(function (v, i) {
+      var d = document.createElement('div'); d.className = 'bar' + (i >= 3 ? ' hot' : ''); d.setAttribute('data-b', i); d.tabIndex = 0; d.setAttribute('role', 'button');
+      d.innerHTML = '<span>' + (i === 6 ? '&gt; 6 days' : 'Day ' + LABELS[i]) + '</span><div class="track"><div class="fill" style="width:' + (v / max * 100) + '%"></div></div><b>' + v + '</b>';
+      b.appendChild(d);
+    });
+    // table
+    var h = '<tr><th class="sr" rowspan="2">Sr. No.</th><th class="sd" rowspan="2">Sub Division</th><th colspan="7">Pending Days</th><th class="gt" rowspan="2">Total Pending:<br>More than 3 Days</th><th rowspan="2">Total</th></tr><tr>';
+    LABELS.forEach(function (l, i) { h += '<th' + (i >= 3 ? ' class="hot"' : '') + '>' + (i === 6 ? '&gt; 6 Days' : l) + '</th>'; });
+    h += '</tr>';
+    rows.forEach(function (r, i) {
+      var g = sum(r.n.slice(3));
+      var sdA = ' data-sd="' + r.name + '"';
+      h += '<tr><td class="tot">' + (i + 1) + '</td><td class="name">' + r.name + '</td>';
+      r.n.forEach(function (v, k) { h += '<td' + (v ? ' class="click' + (k >= 3 ? ' hot' : '') + '" data-b="' + k + '"' + sdA + ' tabindex="0"' : (k >= 3 ? ' class="hot"' : '')) + '>' + (v || '') + '</td>'; });
+      h += '<td class="gt' + (g ? ' click' : '') + '"' + (g ? ' data-b="g"' + sdA + ' tabindex="0"' : '') + '>' + g + '</td><td class="tot' + (sum(r.n) ? ' click' : '') + '"' + (sum(r.n) ? ' data-b="a"' + sdA + ' tabindex="0"' : '') + '>' + sum(r.n) + '</td></tr>';
+    });
+    h += '<tr class="total"><td colspan="2">Total</td>';
+    tot.forEach(function (v, k) { h += '<td' + (v ? ' class="click' + (k >= 3 ? ' hot' : '') + '" data-b="' + k + '" tabindex="0"' : '') + '>' + v + '</td>'; });
+    h += '<td class="gt' + (gt3 ? ' click' : '') + '"' + (gt3 ? ' data-b="g" tabindex="0"' : '') + '>' + gt3 + '</td><td' + (total ? ' class="click" data-b="a" tabindex="0"' : '') + '>' + total + '</td></tr>';
+    $('tbl').innerHTML = h;
+  }
+
+  function fillSubs() {
+    var names = {}; model.rows.forEach(function (r) { names[r.sd] = 1; });
+    var s = $('subSel'), keep = s.value || localStorage.getItem('pmsg_sub') || '';
+    s.innerHTML = '<option value="">All sub divisions (Jasdan Division)</option>';
+    Object.keys(names).sort().forEach(function (n) { var o = document.createElement('option'); o.value = n; o.textContent = n; s.appendChild(o); });
+    if (names[keep]) s.value = keep;
+  }
+  function setModel(m) {
+    model = m;
+    if (!$('rdate').value) $('rdate').value = m.date;
+    else if (m.fresh) $('rdate').value = m.date;
+    fillSubs(); render();
+  }
+
+  $('subSel').addEventListener('change', function () { try { localStorage.setItem('pmsg_sub', this.value); } catch (e) {} render(); });
+  $('rdate').addEventListener('change', render);
+  $('base').addEventListener('change', function () { try { localStorage.setItem('pmsg_base', this.value); } catch (e) {} render(); });
+  try { var sb = localStorage.getItem('pmsg_base'); if (sb) $('base').value = sb; } catch (e) {}
+
+  // ---------- published data vanchvo ----------
+  fetch(FILE + '?t=' + Date.now()).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (j) { setModel({ date: j.date, rows: j.rows, items: j.items || null }); say('status', 'Last updated: ' + (j.updated || fmt(j.date)), 'ok'); })
+    .catch(function () { say('status', 'No data has been published yet. Upload an Excel file under "Update data" below.', 'err'); $('upd').open = true; });
+
+  // ---------- Excel upload ----------
+  function parseDate(v) {
+    if (v instanceof Date && !isNaN(v)) return v.getFullYear() + '-' + pad(v.getMonth() + 1) + '-' + pad(v.getDate());
+    var s = String(v).trim(), m;
+    if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return m[1] + '-' + pad(+m[2]) + '-' + pad(+m[3]);
+    if ((m = s.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/))) return m[3] + '-' + pad(+m[2]) + '-' + pad(+m[1]);
+    return null;
+  }
+  $('file').addEventListener('change', async function (e) {
+    var f = e.target.files && e.target.files[0]; if (!f) return;
+    say('upStatus', 'Reading file...'); $('pubBox').hidden = true;
+    try {
+      if (typeof XLSX === 'undefined') throw new Error('Internet is needed to read Excel files.');
+      var wb = XLSX.read(await f.arrayBuffer(), { type: 'array', cellDates: true });
+      var aoa = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: '' });
+      var hr = 0; for (var i = 0; i < Math.min(10, aoa.length); i++) { if (aoa[i].some(function (c) { return /installation\s*date/i.test(c); })) { hr = i; break; } }
+      var H = aoa[hr].map(function (c) { return String(c).trim(); });
+      var cD = H.findIndex(function (h) { return /installation\s*date/i.test(h); });
+      var cV = H.findIndex(function (h) { return /^division$/i.test(h); });
+      var cS = H.findIndex(function (h) { return /sub\s*division/i.test(h); });
+      if (cD < 0 || cV < 0 || cS < 0) throw new Error('Could not find the Installation Date / Division / Sub Division columns.');
+      var ix = function (re) { return H.findIndex(function (h) { return re.test(h); }); };
+      var cA = ix(/application\s*number/i), cN = ix(/consumer\s*name/i), cC = ix(/consumer\s*number/i), cM = ix(/mobile/i), cP = ix(/approved\s*capacity/i);
+      var det = [], cnt = {}, used = 0, bad = 0, totalRows = 0, maxDt = '';
+      var cell = function (r, c) { return c < 0 || r[c] === undefined ? '' : String(r[c]).trim(); };
+      for (var r = hr + 1; r < aoa.length; r++) {
+        var row = aoa[r]; if (!row || !String(row[cV]).trim()) continue; totalRows++;
+        if (String(row[cV]).toUpperCase().indexOf(DIVISION) < 0) continue;
+        var dt = parseDate(row[cD]); if (!dt) { bad++; continue; }
+        var sd = nice(row[cS]), k = sd + '|' + dt; cnt[k] = (cnt[k] || 0) + 1; used++; if (dt > maxDt) maxDt = dt;
+        det.push({ sd: sd, dt: dt, an: cell(row, cA), name: cell(row, cN), cn: cell(row, cC), mob: cell(row, cM), cap: cell(row, cP) });
+      }
+      if (!used) throw new Error('No Jasdan Division rows found.');
+      var rows = Object.keys(cnt).map(function (k) { var p = k.split('|'); return { sd: p[0], dt: p[1], n: cnt[k] }; });
+      var rd = today() > maxDt ? today() : maxDt;
+      pending = { v: 1, division: 'JASDAN', date: rd, rows: rows, total: used };
+      local = det;
+      setModel({ date: rd, rows: rows, fresh: true, items: null });
+      say('upStatus', used + ' Jasdan Division meters found (out of ' + totalRows + ' rows)' + (bad ? ', ' + bad + ' rows skipped (no valid date)' : '') + '. Press "Publish to GitHub" so everyone can see it.');
+      say('status', 'New data (not published yet).', 'ok');
+      $('pubBox').hidden = false;
+      try { var t = localStorage.getItem('pmsg_tok'); if (t) { $('tok').value = t; $('rem').checked = true; } } catch (e2) {}
+    } catch (err) { say('upStatus', err.message || String(err)); }
+  });
+
+  function payload() {
+    var d = new Date();
+    if ($('pubList').checked && local) pending.items = local.map(function (r) { return { sd: r.sd, dt: r.dt, an: r.an }; }); else delete pending.items;
+    pending.updated = pad(d.getDate()) + '-' + pad(d.getMonth() + 1) + '-' + d.getFullYear() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    return JSON.stringify(pending);
+  }
+  $('jdl').addEventListener('click', function () {
+    if (!pending) return;
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([payload()], { type: 'application/json' }));
+    a.download = FILE; document.body.appendChild(a); a.click(); a.remove();
+  });
+  $('pub').addEventListener('click', async function () {
+    if (!pending) return;
+    var tok = $('tok').value.trim(); if (!tok) { say('upStatus', 'Enter the GitHub token.'); return; }
+    try { if ($('rem').checked) localStorage.setItem('pmsg_tok', tok); else localStorage.removeItem('pmsg_tok'); } catch (e) {}
+    this.disabled = true; say('upStatus', 'Publishing...');
+    try {
+      var api = 'https://api.github.com/repos/' + REPO + '/contents/' + FILE, hd = { Authorization: 'Bearer ' + tok, Accept: 'application/vnd.github+json' };
+      var sha = null, g = await fetch(api, { headers: hd });
+      if (g.ok) sha = (await g.json()).sha; else if (g.status !== 404) throw new Error('GitHub ' + g.status + ' (check the token)');
+      var body = { message: 'PMSG update ' + pending.date, content: btoa(unescape(encodeURIComponent(payload()))) };
+      if (sha) body.sha = sha;
+      var p = await fetch(api, { method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json' }, hd), body: JSON.stringify(body) });
+      if (!p.ok) throw new Error('GitHub ' + p.status + ': publish failed (the token needs Contents: Read and write)');
+      say('upStatus', 'Published. Everyone will see the new data in 1 to 2 minutes.');
+      say('status', 'Published.', 'ok'); pending = null;
+    } catch (err) { say('upStatus', err.message || String(err)); }
+    this.disabled = false;
+  });
+
+  // ---------- list download ----------
+  var BN = { a: 'Total', g: 'Above3days', l: '1to3days' };
+  function downloadList(sd, b) {
+    if (!model) return;
+    var src = local || model.items;
+    if (!src) { say('status', 'To download a list, upload the Excel file first (Update data), or ask the person who publishes to tick "Also publish Application Numbers".', 'err'); $('upd').open = true; return; }
+    var rd = $('rdate').value || model.date, base = $('base').value, out = [];
+    src.forEach(function (r) {
+      if (sd && r.sd !== sd) return;
+      var n = ageNum(r.dt, rd, base), idx = n >= 7 ? 6 : n - 1;
+      if (b === 'a' || (b === 'g' && idx >= 3) || (b === 'l' && idx < 3) || (/^\d$/.test(b) && idx === +b)) out.push({ r: r, n: n });
+    });
+    if (!out.length) { say('status', 'No meters in this selection.', 'err'); return; }
+    out.sort(function (x, y) { return y.n - x.n || (x.r.sd < y.r.sd ? -1 : 1); });
+    var full = local && out[0].r.name !== undefined;
+    var head = full ? ['Sr', 'Sub Division', 'Application Number', 'Consumer Name', 'Consumer Number', 'Mobile Number', 'Approved Capacity', 'Installation Date', 'Pending Days']
+                    : ['Sr', 'Sub Division', 'Application Number', 'Installation Date', 'Pending Days'];
+    var aoa = [head];
+    out.forEach(function (o, i) {
+      var r = o.r;
+      aoa.push(full ? [i + 1, r.sd, r.an, r.name, r.cn, r.mob, r.cap, fmt(r.dt), o.n] : [i + 1, r.sd, r.an || '', fmt(r.dt), o.n]);
+    });
+    var label = BN[b] || (+b === 6 ? 'Above6days' : 'Day' + (+b + 1));
+    var fname = 'PMSG_' + (sd || 'Jasdan') + '_' + label + '_' + fmt(rd) + '.xlsx';
+    if (typeof XLSX !== 'undefined') {
+      var ws = XLSX.utils.aoa_to_sheet(aoa), wb = XLSX.utils.book_new();
+      ws['!cols'] = head.map(function (h) { return { wch: Math.max(12, h.length + 2) }; });
+      XLSX.utils.book_append_sheet(wb, ws, 'Pending'); XLSX.writeFile(wb, fname);
+    } else {
+      var csv = '\ufeff' + aoa.map(function (row) { return row.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
+      var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = fname.replace('.xlsx', '.csv');
+      document.body.appendChild(a); a.click(); a.remove();
+    }
+    say('status', 'List of ' + out.length + ' meters downloaded' + (full ? '.' : ' (Application Numbers only, no names or mobile numbers).'), 'ok');
+  }
+  function onPick(e) {
+    var el = e.target.closest && e.target.closest('[data-b]'); if (!el) return;
+    if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    downloadList(el.hasAttribute('data-sd') ? el.getAttribute('data-sd') : $('subSel').value, el.getAttribute('data-b'));
+  }
+  document.addEventListener('click', onPick); document.addEventListener('keydown', onPick);
+
+  // ---------- WhatsApp image ----------
+  function drawImage() {
+    var all = compute(), cv = $('cv'), S = 2;
+    var cols = [60, 190, 62, 62, 62, 62, 62, 62, 72, 120, 86], W = sum(cols), RH = 38, tH = 52, h1 = 34, h2 = 62;
+    var n = all.length, H = tH + h1 + h2 + RH * (n + 1);
+    cv.width = W * S; cv.height = H * S;
+    var g = cv.getContext('2d'); g.scale(S, S); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+    g.textBaseline = 'middle'; g.textAlign = 'center'; g.lineWidth = 1; g.strokeStyle = '#222';
+    var x = []; cols.reduce(function (a, w, i) { x[i] = a; return a + w; }, 0);
+    function F(sz, b) { g.font = (b ? 'bold ' : '') + sz + 'px Arial, "Segoe UI", sans-serif'; }
+    function cell(c0, c1, y, h, fill, text, color, bold, sz) {
+      var w = x[c1] + cols[c1] - x[c0];
+      if (fill) { g.fillStyle = fill; g.fillRect(x[c0], y, w, h); }
+      g.strokeRect(x[c0] + .5, y + .5, w - 1, h - 1);
+      if (text !== '' && text !== null) {
+        g.fillStyle = color || '#111'; F(sz || 15, bold);
+        var ls = String(text).split('\n'), lh = (sz || 15) * 1.3, y0 = y + h / 2 + 1 - lh * (ls.length - 1) / 2;
+        ls.forEach(function (l, k) { g.fillText(l, x[c0] + w / 2, y0 + k * lh); });
+      }
+    }
+    var RED = '#d0021b', GREEN = '#c4d79b', BLUE = '#b7dde8', PEACH = '#fbd5b5', GREY = '#d9d9d9';
+    cell(0, 8, 0, tH, '#ddd9c4', 'PMSG:MBY  Jasdan Division - Age wise Meter Installation pending as on', '#111', true, 16);
+    cell(9, 10, 0, tH, '#ddd9c4', fmt($('rdate').value || model.date), '#111', true, 17);
+    var y1 = tH, y2 = y1 + h1, y3 = y2 + h2;
+    cell(0, 0, y1, h1 + h2, PEACH, 'Sr. No.', '#111', true, 14);
+    cell(1, 1, y1, h1 + h2, PEACH, 'Sub Division', '#111', true, 15);
+    cell(2, 8, y1, h1, BLUE, 'Pending Days', '#111', true, 15);
+    ['1', '2', '3', '4', '5', '6', '> 6\nDays'].forEach(function (t, i) { cell(2 + i, 2 + i, y2, h2, BLUE, t, i >= 3 ? RED : '#111', true, 15); });
+    cell(9, 9, y1, h1 + h2, GREEN, 'Total Pending:\nMore than\n3 Days', RED, true, 14);
+    cell(10, 10, y1, h1 + h2, '#fff', 'Total', '#111', true, 15);
+    var tot = [0, 0, 0, 0, 0, 0, 0], tg = 0, ta = 0;
+    all.forEach(function (r, i) {
+      var y = y3 + i * RH, gg = sum(r.n.slice(3)), aa = sum(r.n);
+      cell(0, 0, y, RH, '#fff', i + 1, '#111', true, 14); cell(1, 1, y, RH, '#fff', r.name, '#111', true, 15);
+      r.n.forEach(function (v, k) { cell(2 + k, 2 + k, y, RH, '#fff', v || '', k >= 3 ? RED : '#111', k >= 3, 15); tot[k] += v; });
+      cell(9, 9, y, RH, GREEN, gg, gg ? RED : '#fff', true, 15); cell(10, 10, y, RH, '#fff', aa, '#111', true, 15); tg += gg; ta += aa;
+    });
+    var yt = y3 + n * RH;
+    cell(0, 1, yt, RH, GREY, 'Total', '#111', true, 15);
+    tot.forEach(function (v, k) { cell(2 + k, 2 + k, yt, RH, GREY, v, v ? (k >= 3 ? RED : '#111') : '#fff', true, 15); });
+    cell(9, 9, yt, RH, GREEN, tg, tg ? RED : '#fff', true, 15); cell(10, 10, yt, RH, GREY, ta, '#111', true, 15);
+    imgName = 'PMSG_Jasdan_Pending_' + fmt($('rdate').value || model.date);
+    cv.toBlob(function (b) { imgBlob = b; }, 'image/png');
+  }
+  $('mkImg').addEventListener('click', function () { if (!model) return; drawImage(); $('imgBox').hidden = false; });
+  $('dl').addEventListener('click', function () {
+    if (!imgBlob) return; var a = document.createElement('a'); a.href = URL.createObjectURL(imgBlob); a.download = imgName + '.png';
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+  $('share').addEventListener('click', async function () {
+    $('imsg').textContent = ''; if (!imgBlob) return;
+    var file = new File([imgBlob], imgName + '.png', { type: 'image/png' });
+    try {
+      if (navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file], title: 'PMSG Jasdan Division pending' });
+      else $('imsg').textContent = 'Direct sharing is not available on this device. Download the image and send it on WhatsApp.';
+    } catch (e) { if (e.name !== 'AbortError') $('imsg').textContent = 'Could not share: ' + e.message; }
+  });
+})();
+</script>
+</body>
+</html>
