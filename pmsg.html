@@ -280,7 +280,13 @@
     .catch(function () { try { var c = localStorage.getItem('pmsg_cache'); return c ? JSON.parse(c) : null; } catch (e) { return null; } })
     .then(function (j) {
       var L = loadLocal();
-      if (L && !L.published && (!j || L.date >= j.date)) {
+      // If the local unpublished copy is identical to the published JSON,
+      // treat it as published. This prevents a stale localStorage flag from
+      // showing a false "not published yet" warning on the same device.
+      var localMatchesPublished = !!(L && j && L.date === j.date &&
+        Number(L.total) === Number(j.total) &&
+        JSON.stringify(L.rows || []) === JSON.stringify(j.rows || []));
+      if (L && !L.published && !localMatchesPublished && (!j || L.date >= j.date)) {
         local = L.det; pending = { v: 1, division: 'JASDAN', date: L.date, rows: L.rows, total: L.total };
         setModel({ date: L.date, rows: L.rows, items: null, fresh: true });
         say('status', 'Showing the data you uploaded on this device. It is not published yet' + (isAdmin() ? ': press "Publish to GitHub".' : '.'), 'err');
