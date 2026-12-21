@@ -138,7 +138,7 @@
     </div>
   </section>
 
-  <section class="card">
+  <section class="card" id="adminCard" hidden>
     <details id="upd">
       <summary>Update data (upload Excel)</summary>
       <p class="note">Download the "Inspection Pending List" Excel from the portal and select it here. The file is processed on your device only. Only Jasdan Division counts are published (no names or mobile numbers).</p>
@@ -155,8 +155,11 @@
           <button id="jdl" type="button" class="alt">pmsg.json download</button>
         </div>
       </div>
+      <div class="row"><button id="clr" type="button" class="alt">Clear data stored on this device</button></div>
+      <p class="note">Uploaded data stays stored (published on GitHub, and kept on this device) until a new file is uploaded and published.</p>
     </details>
   </section>
+  <p class="note" style="text-align:center"><a href="#admin">Admin</a></p>
 </main>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
@@ -256,10 +259,41 @@
   $('base').addEventListener('change', function () { try { localStorage.setItem('pmsg_base', this.value); } catch (e) {} render(); });
   try { var sb = localStorage.getItem('pmsg_base'); if (sb) $('base').value = sb; } catch (e) {}
 
-  // ---------- published data vanchvo ----------
+  // ---------- stored data ----------
+  function isAdmin() { return location.hash === '#admin'; }
+  function applyAdmin() { $('adminCard').hidden = !isAdmin(); if (isAdmin()) $('upd').open = true; }
+  window.addEventListener('hashchange', applyAdmin); applyAdmin();
+  function loadLocal() { try { return JSON.parse(localStorage.getItem('pmsg_local') || 'null'); } catch (e) { return null; } }
+  function saveLocal(published) {
+    try {
+      localStorage.setItem('pmsg_local', JSON.stringify({ date: pending.date, rows: pending.rows, total: pending.total, det: local, published: !!published }));
+    } catch (e) { say('upStatus', 'Could not store the data on this device (storage full).'); }
+  }
+  function showPubBox() {
+    $('pubBox').hidden = false;
+    try { var t = localStorage.getItem('pmsg_tok'); if (t) { $('tok').value = t; $('rem').checked = true; } } catch (e) {}
+  }
+
+  // ---------- load: published data first, then this device's stored upload ----------
   fetch(FILE + '?t=' + Date.now()).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then(function (j) { setModel({ date: j.date, rows: j.rows, items: j.items || null }); say('status', 'Last updated: ' + (j.updated || fmt(j.date)), 'ok'); })
-    .catch(function () { say('status', 'No data has been published yet. Upload an Excel file under "Update data" below.', 'err'); $('upd').open = true; });
+    .then(function (j) { try { localStorage.setItem('pmsg_cache', JSON.stringify(j)); } catch (e) {} return j; })
+    .catch(function () { try { var c = localStorage.getItem('pmsg_cache'); return c ? JSON.parse(c) : null; } catch (e) { return null; } })
+    .then(function (j) {
+      var L = loadLocal();
+      if (L && !L.published && (!j || L.date >= j.date)) {
+        local = L.det; pending = { v: 1, division: 'JASDAN', date: L.date, rows: L.rows, total: L.total };
+        setModel({ date: L.date, rows: L.rows, items: null, fresh: true });
+        say('status', 'Showing the data you uploaded on this device. It is not published yet' + (isAdmin() ? ': press "Publish to GitHub".' : '.'), 'err');
+        showPubBox(); if (isAdmin()) $('upd').open = true;
+      } else if (j) {
+        if (L && L.date === j.date) local = L.det;
+        setModel({ date: j.date, rows: j.rows, items: j.items || null });
+        say('status', 'Last updated: ' + (j.updated || fmt(j.date)), 'ok');
+      } else {
+        say('status', 'No data has been published yet.' + (isAdmin() ? ' Upload an Excel file under "Update data" below.' : ''), 'err');
+        if (isAdmin()) $('upd').open = true;
+      }
+    });
 
   // ---------- Excel upload ----------
   function parseDate(v) {
@@ -297,12 +331,11 @@
       var rows = Object.keys(cnt).map(function (k) { var p = k.split('|'); return { sd: p[0], dt: p[1], n: cnt[k] }; });
       var rd = today() > maxDt ? today() : maxDt;
       pending = { v: 1, division: 'JASDAN', date: rd, rows: rows, total: used };
-      local = det;
+      local = det; saveLocal(false);
       setModel({ date: rd, rows: rows, fresh: true, items: null });
       say('upStatus', used + ' Jasdan Division meters found (out of ' + totalRows + ' rows)' + (bad ? ', ' + bad + ' rows skipped (no valid date)' : '') + '. Press "Publish to GitHub" so everyone can see it.');
       say('status', 'New data (not published yet).', 'ok');
-      $('pubBox').hidden = false;
-      try { var t = localStorage.getItem('pmsg_tok'); if (t) { $('tok').value = t; $('rem').checked = true; } } catch (e2) {}
+      showPubBox();
     } catch (err) { say('upStatus', err.message || String(err)); }
   });
 
@@ -331,9 +364,14 @@
       var p = await fetch(api, { method: 'PUT', headers: Object.assign({ 'Content-Type': 'application/json' }, hd), body: JSON.stringify(body) });
       if (!p.ok) throw new Error('GitHub ' + p.status + ': publish failed (the token needs Contents: Read and write)');
       say('upStatus', 'Published. Everyone will see the new data in 1 to 2 minutes.');
-      say('status', 'Published.', 'ok'); pending = null;
+      say('status', 'Published.', 'ok'); saveLocal(true);
     } catch (err) { say('upStatus', err.message || String(err)); }
     this.disabled = false;
+  });
+
+  $('clr').addEventListener('click', function () {
+    try { ['pmsg_local', 'pmsg_tok', 'pmsg_cache'].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
+    local = null; $('tok').value = ''; say('upStatus', 'Stored data and token removed from this device.');
   });
 
   // ---------- list download ----------
@@ -341,7 +379,7 @@
   function downloadList(sd, b) {
     if (!model) return;
     var src = local || model.items;
-    if (!src) { say('status', 'To download a list, upload the Excel file first (Update data), or ask the person who publishes to tick "Also publish Application Numbers".', 'err'); $('upd').open = true; return; }
+    if (!src) { say('status', 'The list is not available. The administrator must publish it (Update data, "Also publish Application Numbers").', 'err'); return; }
     var rd = $('rdate').value || model.date, base = $('base').value, out = [];
     src.forEach(function (r) {
       if (sd && r.sd !== sd) return;
