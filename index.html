@@ -52,8 +52,12 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:12px}
 .wa button{flex:1 1 100%;padding:10px}
 [hidden]{display:none!important}
 footer a{color:var(--pri)}
+#age{border-top:4px solid #e91e7a;border-radius:14px;--ah:#f8d7e6;--ahi:#fdebd0;--atx:#222}#age h2{color:#e91e7a;font-size:16px}
 #age table{margin-bottom:12px;font-size:12px}#age th,#age td{border:1px solid var(--bd);text-align:center;padding:4px 6px}#age td:first-child{text-align:left}
-#age th,#age tr.tt td{background:#e2f0dc;color:#14213d;font-weight:700}#age td.hi,#age th.hi{background:#fce0d6;color:#14213d}
+#age th,#age tr.tt td{background:var(--ah);color:var(--atx);font-weight:700}#age td.hi,#age th.hi{background:var(--ahi);color:var(--atx)}
+#age tr:first-child th{background:linear-gradient(90deg,#7b0f3f 0%,#c8196b 55%,#f59a0b 100%);color:#fff;font-size:13px}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) #age{--ah:#47233a;--ahi:#4a3718;--atx:#f3e8ee}}
+:root[data-theme="dark"] #age{--ah:#47233a;--ahi:#4a3718;--atx:#f3e8ee}
 </style></head><body>
 <header><div class="hr"><svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" rx="10" fill="#fff"/><rect x="8" y="6" width="40" height="30" rx="8" fill="#d6176b"/><path d="M31 9 20 24h8l-3 11 12-17h-8z" fill="#fff"/><text x="28" y="50" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="12" fill="#7b0f3f">PGVCL</text></svg>
 <div><small>Paschim Gujarat Vij Company Limited</small><h1>LT CRM Load Extension (LE) Dashboard</h1><div class="asof">As on <span id="ao"></span></div></div></div>
