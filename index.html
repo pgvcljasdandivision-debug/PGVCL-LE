@@ -49,6 +49,11 @@ th{font-size:12px;color:var(--mut)}td.n,th.n{text-align:right}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .sp th{background:#1f3a2a;color:#e8edf4}:root:not([data-theme="light"]) .sp a{color:#8ab4ff}:root:not([data-theme="light"]) .sp tr.tt td{background:#1f3a2a}}
 :root[data-theme="dark"] .sp th{background:#1f3a2a;color:#e8edf4}:root[data-theme="dark"] .sp a{color:#8ab4ff}:root[data-theme="dark"] .sp tr.tt td{background:#1f3a2a}
 footer{text-align:center;color:var(--mut);font-size:12px;padding:12px}
+.wa button{flex:1 1 100%;padding:10px}
+[hidden]{display:none!important}
+footer a{color:var(--pri)}
+#age table{margin-bottom:12px;font-size:12px}#age th,#age td{border:1px solid var(--bd);text-align:center;padding:4px 6px}#age td:first-child{text-align:left}
+#age th,#age tr.tt td{background:#e2f0dc;color:#14213d;font-weight:700}#age td.hi,#age th.hi{background:#fce0d6;color:#14213d}
 </style></head><body>
 <header><div class="hr"><svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" rx="10" fill="#fff"/><rect x="8" y="6" width="40" height="30" rx="8" fill="#d6176b"/><path d="M31 9 20 24h8l-3 11 12-17h-8z" fill="#fff"/><text x="28" y="50" text-anchor="middle" font-family="Arial,sans-serif" font-weight="800" font-size="12" fill="#7b0f3f">PGVCL</text></svg>
 <div><small>Paschim Gujarat Vij Company Limited</small><h1>LT CRM Load Extension (LE) Dashboard</h1><div class="asof">As on <span id="ao"></span></div></div></div>
@@ -66,8 +71,15 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:12px}
 <button class="xl" id="xl">&#11015; Excel</button><span class="cnt" id="rc"></span></div>
 <div class="sc"><table id="ls"></table></div></div>
 <details class="card sp" id="spd"><summary>Status wise total pendency (all applications)</summary><div class="sc"><table id="spt"></table></div></details>
+<div class="card" id="adm" hidden><h2>Image for WhatsApp</h2>
+<div class="bar" id="al"><input id="pin" type="password" placeholder="Admin PIN"><button id="pok">Login</button></div>
+<div id="ap" hidden><div class="bar wa"><button id="mk">Create image</button><button id="sh" hidden>Share on WhatsApp</button><button class="xl" id="sv" hidden>Download image</button><button class="xl" id="lo">Lock</button></div>
+<canvas id="cv" width="1600" height="900" style="width:100%;height:auto" hidden></canvas>
+<details><summary>PIN badlo</summary><div class="bar"><input id="np" type="password" placeholder="Navo PIN"><button id="nh">Code banavo</button></div><code id="hs" style="word-break:break-all"></code></details></div>
+<small id="am"></small></div>
+<div class="card" id="age" hidden><h2>Age wise summary</h2><div id="ageb"></div></div>
 </main>
-<footer>Data is processed in your browser only.</footer>
+<footer>Data is processed in your browser only.<br><a href="#age" id="agl">Age wise summary</a> &nbsp; <a href="#admin" id="adl">Admin</a></footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 var ST=["FQ","WC","Release"],LB={FQ:"FQ Pending",WC:"Work Completion Pending",Release:"Release Pending"};
@@ -108,7 +120,7 @@ h='<tr><th>Sub-division</th>';ST.forEach(function(s){h+='<th class="n">'+(s==="F
 sds.forEach(function(d){var x=R.filter(function(r){return r.sd===d}),a=agg(x);h+="<tr><td>"+esc(d)+"</td>";
 ST.forEach(function(s){var b=agg(x.filter(function(r){return r.s===s}));h+='<td class="n"><span class="'+(b.o?"bad":"")+'">'+b.o+"</span> / "+b.t+"</td>"});
 h+='<td class="n bad">'+a.o+'</td><td class="n">'+a.t+"</td></tr>"});
-$("sd").innerHTML=h;list(R);renderSP(R)}
+$("sd").innerHTML=h;list(R);ageR(R);renderSP(R)}
 var SX=[["FQ","FQ Pending"],["FU","FQ Under Payment"],["WC","Paid Pending"],["Release","Release Pending"],["UC","UC Release Pending"],["TR","TR Awaited"],["H3","H3 Pending"],["LT","LTBill Cons. Creation Pending"]],SL={};SX.forEach(function(x){SL[x[0]]=x[1]});var LAST=[];
 function list(R){R=R||view();var s=$("fs").value,q=$("q").value.toLowerCase();
 var x=R.filter(function(r){return r.o==="Y"&&(!s||r.s===s)&&(!q||[r.ap,r.cn,r.sr,r.sd].join(" ").toLowerCase().indexOf(q)>=0)}).map(function(r){r.b=r.d-(+r.sp);return r}).sort(function(a,b){return b.b-a.b});LAST=x;
@@ -116,6 +128,34 @@ $("oc").textContent=x.length;$("rc").textContent=x.length+" records";
 var h='<tr><th>Status</th><th class="c">Days beyond SOP</th><th>Circle</th><th>Division</th><th>Subdivision</th><th>Sr Number</th><th>Applicant</th></tr>';
 x.forEach(function(r){h+="<tr><td>"+(SL[r.s]||r.s)+'</td><td class="c">'+r.b+"</td><td>"+esc(r.c)+"</td><td>"+esc(r.dv)+"</td><td>"+esc(r.sd)+"</td><td>"+esc(r.sr)+"</td><td>"+esc(r.ap)+"</td></tr>"});
 $("ls").innerHTML=h}
+function ageR(R){
+var date=esc(addd(D.date,ADV)),dv=uniq(R,"dv"),TL=dv.length===1?dv[0].replace(/\s*division/i,"").toLowerCase().replace(/^./,function(c){return c.toUpperCase()})+" Total":"Total";
+function nm(s){return s.replace(/\s*(O&M\s*)?S\/D\s*$/i,"")}
+function cnt(x,f){return x.filter(f).length}
+function between(a,b){return function(r){return r.d>a&&r.d<=b}}
+function table(title,rows,head,cols){
+var h='<div class="sc"><table><tr><th colspan="'+(cols.length+1)+'">'+title+" as on "+date+"</th></tr>"+head+"<tbody>";
+uniq(rows,"sd").sort(function(a,b){return a.toUpperCase()<b.toUpperCase()?-1:1}).concat([null]).forEach(function(s){
+var x=s===null?rows:rows.filter(function(r){return r.sd===s});
+h+="<tr"+(s===null?' class="tt"':"")+"><td>"+esc(s===null?TL:nm(s))+"</td>";
+cols.forEach(function(c){h+="<td"+(c[1]&&s!==null?' class="hi"':"")+">"+cnt(x,c[0])+"</td>"});h+="</tr>"});
+return h+"</tbody></table></div>"}
+function all(){return true}
+function th(t,hi,a){return"<th"+(hi?' class="hi"':"")+(a||"")+">"+t+"</th>"}
+var out="";
+[["FQ","FQ Issue Pending"],["Release","Release Pending"]].forEach(function(p){
+var head="<tr>"+th("SDO Name",0,' rowspan="2"')+th(p[1],0,' colspan="4"')+"</tr><tr>"+th("Total")+th("0 to 7")+th("8 to 30")+th("&gt;30",1)+"</tr>";
+out+=table("LE pendency",R.filter(function(r){return r.s===p[0]}),head,[[all],[between(-1,7)],[between(7,30)],[between(30,1e9),1]])});
+var types=[["A",0,10,[7]],["B",10,15,[10,15]],["C",15,21,[10,15]],["D",21,1e9,[60,90]]],h1="<tr>"+th("SDO Name",0,' rowspan="2"'),h2="<tr>",cols=[];
+types.forEach(function(t){var lim=t[3],is=function(r){var s=+r.sp;return s>t[1]&&s<=t[2]},prev=-1;
+h1+=th(t[0]+" - Type",0,' colspan="'+(lim.length+2)+'"');h2+=th("Total");cols.push([is]);
+lim.concat([1e9]).forEach(function(l,i){var lo=prev,last=i===lim.length;h2+=th(last?"&gt;"+lo:(lo<0?0:t[0]==="D"?lo:lo+1)+" to "+l,last);
+cols.push([function(r){return is(r)&&r.d>lo&&r.d<=l},last]);prev=l})});
+h1+=th("Total",0,' rowspan="2"')+th("Within SOP",0,' rowspan="2"')+th("Out of SOP",1,' rowspan="2"')+"</tr>";
+cols.push([all],[function(r){return r.o!=="Y"}],[function(r){return r.o==="Y"},1]);
+out+=table("Load Ext. Paid Pending",R.filter(function(r){return r.s==="WC"}),h1+h2+"</tr>",cols);
+$("ageb").innerHTML=out}
+$("agl").onclick=function(e){e.preventDefault();var a=$("age");a.hidden=!a.hidden;if(!a.hidden)a.scrollIntoView()};
 var SPK="sd",SPG=[];
 function spl(s){return SL[s]||s}
 function renderSP(R){var stages=SX.map(function(x){return x[0]});D.rows.forEach(function(r){if(stages.indexOf(r.s)<0)stages.push(r.s)});
@@ -155,4 +195,44 @@ selects();
 uniq(D.rows,"sd").forEach(function(s){if(s.toLowerCase().replace(/[^a-z0-9]+/g,"-")===h)$("fu").value=s})})();
 render();
 fetch("data.json?v="+Date.now()).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.rows&&j.rows.length){D=j;selects();render()}}).catch(function(){});
-</script></body></html>
+</script><script>
+(function(){
+var HASH="f7c68029f32039716fc920490c52b690697574704663da4391f90d85abf45795",ADV2=2,blob=null,fname="";
+function sha(s){return crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)).then(function(b){return [].map.call(new Uint8Array(b),function(x){return("0"+x.toString(16)).slice(-2)}).join("")})}
+function say(t){$("am").textContent=t}
+function show(){$("adm").hidden=location.hash!=="#admin";if(!$("adm").hidden)$("adm").scrollIntoView()}
+window.addEventListener("hashchange",show);show();
+$("adl").onclick=function(){setTimeout(show,0)};
+$("pok").onclick=function(){sha($("pin").value).then(function(x){$("pin").value="";if(x!==HASH){say("Khoto PIN");return}say("");$("al").hidden=true;$("ap").hidden=false})};
+$("pin").onkeydown=function(e){if(e.key==="Enter")$("pok").click()};
+$("lo").onclick=function(){$("ap").hidden=true;$("al").hidden=false;say("")};
+$("nh").onclick=function(){var p=$("np").value;if(p.length<6){say("Ochha ma ochha 6 akshar rakho");return}sha(p).then(function(x){$("np").value="";$("hs").textContent='HASH="'+x+'"';say("index.html ma juni HASH=\"...\" ni jagya e aa mukine GitHub par upload karo")})};
+function draw(){
+var col={Release:0,FQ:1,WC:2},subs={};
+D.rows.forEach(function(r){var c=col[r.s],sp=parseFloat(r.sp);if(c==null||isNaN(sp))return;var n=String(r.sd||"").trim().toUpperCase(),s=subs[n]||(subs[n]={n:n,t:[0,0,0,0],a:[0,0,0,0]});
+if(+r.d>sp){s.t[c]++;s.t[3]++}if(+r.d+ADV2>sp){s.a[c]++;s.a[3]++}});
+var rows=Object.keys(subs).map(function(k){return subs[k]}).filter(function(s){return s.a[3]>0}).sort(function(x,y){return y.a[3]-x.a[3]||y.t[3]-x.t[3]||(x.n<y.n?-1:1)});
+var tT=[0,0,0,0],tA=[0,0,0,0];rows.forEach(function(r){for(var i=0;i<4;i++){tT[i]+=r.t[i];tA[i]+=r.a[i]}});
+var g=$("cv").getContext("2d");
+function box(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
+function T(x,y,w,h,t,size,b,c,al,mw){g.font=(b?"bold ":"")+size+'px "Segoe UI",Roboto,Arial,sans-serif';g.fillStyle=c;g.textBaseline="middle";g.textAlign=al||"left";var X=al==="center"?x+w/2:x;if(mw)g.fillText(t,X,y+h/2,mw);else g.fillText(t,X,y+h/2)}
+box(0,0,1600,900,"#fff");box(0,0,1600,126,"#12264F");
+T(50,18,0,64,"Out of SOP & 2 Day Advance Report \u2013 Load Extension",38,1,"#fff");
+T(50,78,0,36,"Date: "+D.date+"   |   Subdivision-wise & Status-wise",20,0,"#B6C1DC");
+[[50,"#C62D2D","Out of SOP Today",tT[3]],[800,"#E67E22","2 Day Advance Out of SOP",tA[3]]].forEach(function(k){g.fillStyle=k[1];g.beginPath();if(g.roundRect)g.roundRect(k[0],154,750,118,12);else g.rect(k[0],154,750,118);g.fill();T(k[0]+22,160,0,40,k[2],23,1,"#fff");T(k[0]+22,198,0,74,k[3],58,1,"#fff")});
+var n=rows.length,top=304,bt=395,rh=Math.min(64,Math.floor((850-bt)/(n+1))),fs=Math.min(28,Math.round(rh*.6)),end=1548;
+box(50,top,330,91,"#12264F");T(66,top,0,91,"Subdivision",23,1,"#fff");
+[[380,"OUT OF SOP TODAY","#C62D2D","#9E1C1C"],[964,"2 DAY ADVANCE","#E67E22","#C26518"]].forEach(function(p){box(p[0],top,584,46,p[2]);T(p[0],top,584,46,p[1],22,1,"#fff","center");box(p[0],top+46,584,45,p[3]);["Release","Survey","WC","Total"].forEach(function(l,i){T(p[0]+146*i,top+46,146,45,l,20,1,"#fff","center")})});
+rows.concat([{n:"TOTAL",t:tT,a:tA,tot:1}]).forEach(function(r,j){var y=bt+rh*j;box(50,y,end-50,rh,r.tot?"#DDE3EF":j%2?"#fff":"#EEF3FB");T(66,y,0,rh,r.n,Math.min(22,fs),1,r.tot?"#12264F":"#2B2B2B","left",300);
+[[380,r.t,"#C62D2D"],[964,r.a,"#E67E22"]].forEach(function(p){p[1].forEach(function(v,i){T(p[0]+146*i,y,146,rh,v,fs,r.tot||i===3,v>0?p[2]:"#2B2B2B","center")})})});
+[380,964,1548].forEach(function(x){box(x-1,top,2,bt+rh*(n+1)-top,"#8C9BB5")});
+box(0,857,1600,43,"#12264F");T(50,857,0,43,"RAJKOT O&M CIRCLE   |   JASDAN DIVISION",18,0,"#fff")}
+$("mk").onclick=function(){draw();$("cv").hidden=false;fname="LE_Report_"+D.date+".png";$("cv").toBlob(function(b){blob=b;$("sh").hidden=$("sv").hidden=false;say("Image taiyar chhe")},"image/png")};
+function save(){var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fname;document.body.appendChild(a);a.click();a.remove()}
+$("sv").onclick=save;
+$("sh").onclick=function(){var f=new File([blob],fname,{type:"image/png"});
+if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f]}).catch(function(e){if(e.name!=="AbortError")say("Share na thayu, image download kari ne moklo")})}
+else{save();window.open("https://web.whatsapp.com/","_blank");say("Image download thai. WhatsApp Web ma attach karo.")}};
+})();
+</script>
+</body></html>
