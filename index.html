@@ -71,7 +71,7 @@ footer a{color:var(--pri)}
 <div class="card"><h2>Sub-division wise Out of SOP</h2><div class="sc"><table id="sd"></table></div></div>
 <div class="card oc"><h2>Out of SOP cases (<span id="oc">0</span>)</h2>
 <div class="bar"><input id="q" placeholder="Search name / Sr no / sub-division">
-<select id="fs"><option value="">All status</option><option value="FQ">FQ Pending</option><option value="FU">FQ Under Payment</option><option value="WC">Paid Pending</option><option value="Release">Release Pending</option><option value="UC">UC Release Pending</option><option value="TR">TR Awaited</option><option value="H3">H3 Pending</option><option value="LT">LTBill Cons. Creation Pending</option></select>
+<select id="fs"><option value="">All status</option><option value="FQ">FQ Pending</option><option value="WC">WC Pending</option><option value="Release">Release Pending</option></select>
 <button class="xl" id="xl">&#11015; Excel</button><span class="cnt" id="rc"></span></div>
 <div class="sc"><table id="ls"></table></div></div>
 <details class="card sp" id="spd"><summary>Status wise total pendency (all applications)</summary><div class="sc"><table id="spt"></table></div></details>
@@ -112,7 +112,7 @@ R=R.filter(function(r){return!c||r.c===c});fill("fv","All Divisions",uniq(R,"dv"
 R=R.filter(function(r){return!v||r.dv===v});fill("fu","All Sub Divisions",uniq(R,"sd"))}
 function view(){var c=$("fc").value,v=$("fv").value,u=$("fu").value;
 return D.rows.filter(function(r){return(!c||r.c===c)&&(!v||r.dv===v)&&(!u||r.sd===u)}).map(function(r){var d=r.d+ADV;return Object.assign({},r,{d:d,o:parseFloat(r.sp)>=0?(d>+r.sp?"Y":"N"):r.o})})}
-function render(){ST=SX.map(function(x){return x[0]}).filter(function(k){return k==="FQ"||k==="WC"||k==="Release"||D.rows.some(function(r){return r.s===k})});var R=view(),T=agg(R),avg=R.length?Math.round(R.reduce(function(s,r){return s+r.d},0)/R.length):0;
+function render(){ST=["FQ","WC","Release"];var R=view(),T=agg(R),avg=R.length?Math.round(R.reduce(function(s,r){return s+r.d},0)/R.length):0;
 $("ao").textContent=addd(D.date,ADV);$("rd").textContent=addd(D.date,ADV);
 $("kp").innerHTML=[["Total pending",T.t,""],["Out of SOP",T.o,"bad"],["Within SOP",T.t-T.o,"ok"],["Out of SOP %",T.t?Math.round(T.o*100/T.t)+"%":"0%","bad"],["Average days",avg,""]].map(function(k){return'<div class="k"><b class="'+k[2]+'">'+k[1]+"</b><span>"+k[0]+"</span></div>"}).join("");
 var h='<tr><th>Stage</th><th class="n">Total</th><th class="n">Within SOP</th><th class="n">Out of SOP</th><th>Out %</th></tr>';
@@ -120,17 +120,17 @@ ST.forEach(function(s){var a=agg(R.filter(function(r){return r.s===s})),p=a.t?Ma
 h+="<tr><td>"+(LB[s]||SL[s]||s)+'</td><td class="n">'+a.t+'</td><td class="n ok">'+(a.t-a.o)+'</td><td class="n bad">'+a.o+'</td><td><div class="bg"><i style="width:'+p+'%"></i></div>'+p+"%</td></tr>"});
 $("st").innerHTML=h;
 var sds=uniq(R,"sd");
-h='<tr><th>Sub-division</th>';ST.forEach(function(s){h+='<th class="n">'+(s==="FQ"||s==="WC"||s==="Release"?s:SL[s]||s)+" (Out/Total)</th>"});h+='<th class="n">Out of SOP</th><th class="n">Total</th></tr>';
+h='<tr><th>Sub-division</th>';ST.forEach(function(s){h+='<th class="n">'+s+" (Out/Total)</th>"});h+='<th class="n">Out of SOP</th><th class="n">Total</th></tr>';
 sds.forEach(function(d){var x=R.filter(function(r){return r.sd===d}),a=agg(x);h+="<tr><td>"+esc(d)+"</td>";
 ST.forEach(function(s){var b=agg(x.filter(function(r){return r.s===s}));h+='<td class="n"><span class="'+(b.o?"bad":"")+'">'+b.o+"</span> / "+b.t+"</td>"});
 h+='<td class="n bad">'+a.o+'</td><td class="n">'+a.t+"</td></tr>"});
 $("sd").innerHTML=h;list(R);ageR(R);renderSP(R)}
-var SX=[["FQ","FQ Pending"],["FU","FQ Under Payment"],["WC","Paid Pending"],["Release","Release Pending"],["UC","UC Release Pending"],["TR","TR Awaited"],["H3","H3 Pending"],["LT","LTBill Cons. Creation Pending"]],SL={};SX.forEach(function(x){SL[x[0]]=x[1]});var LAST=[];
+var SX=[["FQ","FQ Pending"],["FU","FQ Under Payment"],["WC","Paid Pending"],["Release","Release Pending"],["UC","UC Release Pending"],["TR","TR Awaited"],["H3","H3 Pending"],["LT","LTBill Cons. Creation Pending"]],SL={};SX.forEach(function(x){SL[x[0]]=x[1]});var LAST=[],LS={FQ:"FQ Pending",WC:"WC Pending",Release:"Release Pending"};
 function list(R){R=R||view();var s=$("fs").value,q=$("q").value.toLowerCase();
-var x=R.filter(function(r){return r.o==="Y"&&(!s||r.s===s)&&(!q||[r.ap,r.cn,r.sr,r.sd].join(" ").toLowerCase().indexOf(q)>=0)}).map(function(r){r.b=r.d-(+r.sp);return r}).sort(function(a,b){return b.b-a.b});LAST=x;
+var x=R.filter(function(r){return r.o==="Y"&&(r.s==="FQ"||r.s==="WC"||r.s==="Release")&&(!s||r.s===s)&&(!q||[r.ap,r.cn,r.sr,r.sd].join(" ").toLowerCase().indexOf(q)>=0)}).map(function(r){r.b=r.d-(+r.sp);return r}).sort(function(a,b){return b.b-a.b});LAST=x;
 $("oc").textContent=x.length;$("rc").textContent=x.length+" records";
 var h='<tr><th>Status</th><th class="c">Days beyond SOP</th><th>Circle</th><th>Division</th><th>Subdivision</th><th>Sr Number</th><th>Applicant</th></tr>';
-x.forEach(function(r){h+="<tr><td>"+(SL[r.s]||r.s)+'</td><td class="c">'+r.b+"</td><td>"+esc(r.c)+"</td><td>"+esc(r.dv)+"</td><td>"+esc(r.sd)+"</td><td>"+esc(r.sr)+"</td><td>"+esc(r.ap)+"</td></tr>"});
+x.forEach(function(r){h+="<tr><td>"+(LS[r.s]||r.s)+'</td><td class="c">'+r.b+"</td><td>"+esc(r.c)+"</td><td>"+esc(r.dv)+"</td><td>"+esc(r.sd)+"</td><td>"+esc(r.sr)+"</td><td>"+esc(r.ap)+"</td></tr>"});
 $("ls").innerHTML=h}
 function ageR(R){
 var date=esc(addd(D.date,ADV)),dv=uniq(R,"dv"),TL=dv.length===1?dv[0].replace(/\s*division/i,"").toLowerCase().replace(/^./,function(c){return c.toUpperCase()})+" Total":"Total";
@@ -181,7 +181,7 @@ var nm="LE_Pending_"+(g===""?"All":SPG[+g])+"_"+(s?spl(s):"All_Status")+"_"+addd
 try{var ws=XLSX.utils.json_to_sheet(rows),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Pending");XLSX.writeFile(wb,nm);$("msg").textContent=R.length+" applications downloaded"}catch(er){$("msg").textContent="Download failed: "+er.message}}
 $("spt").addEventListener("click",spPick);$("spt").addEventListener("keydown",spPick);
 $("xl").onclick=function(){if(!LAST.length){$("msg").textContent="No Out of SOP cases to download.";return}
-var rows=LAST.map(function(r){return{"Status":(SL[r.s]||r.s),"Days beyond SOP":r.b,"Circle":r.c,"Division":r.dv,"Subdivision":r.sd,"Sr Number":r.sr,"Applicant":r.ap,"Category":r.ct,"Demand Load":r.ld,"RC Date":r.rc,"Consumer No":r.cn,"Days":r.d,"SOP Days":r.sp}});
+var rows=LAST.map(function(r){return{"Status":(LS[r.s]||r.s),"Days beyond SOP":r.b,"Circle":r.c,"Division":r.dv,"Subdivision":r.sd,"Sr Number":r.sr,"Applicant":r.ap,"Category":r.ct,"Demand Load":r.ld,"RC Date":r.rc,"Consumer No":r.cn,"Days":r.d,"SOP Days":r.sp}});
 var u=$("fu").value||"All_SubDivisions",nm="LE_OutOfSOP_"+u.replace(/[^A-Za-z0-9]+/g,"_")+"_"+addd(D.date,ADV)+".xlsx";
 try{var ws=XLSX.utils.json_to_sheet(rows),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Out of SOP");XLSX.writeFile(wb,nm)}catch(er){$("msg").textContent="Download failed: "+er.message}};
 (function(){var h="";for(var i=0;i<=7;i++)h+='<button data-n="'+i+'"'+(i?"":' class="on"')+">"+i+"</button>";$("da").innerHTML=h;
